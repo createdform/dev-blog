@@ -138,6 +138,34 @@
   .esc p b { color: var(--ink); }
 
   code { font-family: var(--mono); font-size: 13px; background: var(--rule); padding: 1.5px 5px; border-radius: 4px; }
+
+  /* deliverable — the actual code produced by a finished session.
+     .sbody wraps the label + deliverable so they stack instead of sitting
+     side-by-side in the li's flex row, and so the <details> stays OUTSIDE the
+     <label> — inside it, clicking to expand would toggle the checkbox. */
+  ul.sess .sbody { flex: 1; min-width: 0; }
+  .deliv { margin: 8px 0 2px; }
+  .deliv summary {
+    cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--ok); background: var(--ok-soft); padding: 4px 10px; border-radius: 5px;
+    text-decoration: none;
+  }
+  .deliv summary::-webkit-details-marker { display: none; }
+  .deliv summary:before { content: "▸"; font-size: 9px; }
+  .deliv[open] summary:before { content: "▾"; }
+  .deliv pre {
+    margin: 10px 0 0; padding: 14px 16px; overflow-x: auto;
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 7px;
+    font-family: var(--mono); font-size: 12.2px; line-height: 1.55; color: var(--ink-soft);
+    text-decoration: none;
+  }
+  .deliv pre code { background: none; padding: 0; font-size: inherit; }
+  .deliv .runline {
+    margin: 8px 0 0; font-size: 13px; color: var(--ink-faint);
+  }
+  ul.sess li.done .deliv summary, ul.sess li.done .deliv pre,
+  ul.sess li.done .deliv .runline { text-decoration: none; }
   footer { margin-top: 52px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 13.2px; color: var(--ink-faint); }
   @media (max-width: 560px) { .wrap { padding: 32px 16px 64px; } h1 { font-size: 28px; } }
 </style>
@@ -179,7 +207,54 @@
   <div class="proj-head"><span class="num n-e">1</span><h3>Hex dumper</h3><span class="sc">3 sessions</span></div>
   <div class="kick"><b>Kickoff · 30 min</b>Install Rust, run <code>cargo new hexdump</code>, make it print "hello". Commit it. That's the whole first step.</div>
   <ul class="sess">
-    <li><input type="checkbox"><label><b>1.1</b> Read a file into a <code>Vec&lt;u8&gt;</code> and print how many bytes it has.<span class="out">Prints a correct byte count for three different files.</span></label></li>
+    <li class="done"><input type="checkbox" checked><div class="sbody"><label><b>1.1</b> Read a file into a <code>Vec&lt;u8&gt;</code> and print how many bytes it has.<span class="out">Prints a correct byte count for three different files.</span></label>
+      <details class="deliv">
+        <summary>Deliverable · src/main.rs</summary>
+<pre><code>// Session 1.1 — read a file into a Vec&lt;u8&gt; and print how many bytes it has.
+
+// `File` is the owned handle to an open file on disk.
+use std::fs::File;
+// `Read` is the trait that provides `read_to_end`. Traits must be in scope for
+// their methods to be callable, so this import is what makes the `f.read_to_end`
+// call below compile — `File` alone doesn't expose the method.
+use std::io::Read;
+
+// `var` looks up an environment variable by name and hands back an owned
+// `String`. Importing the function directly (rather than `std::env`) is what
+// lets us write `var("file")` instead of `env::var("file")`.
+use std::env::var;
+
+// Returning `io::Result&lt;()&gt;` lets us use `?` below: on success main yields `()`
+// and exits 0; on an I/O error the error is printed to stderr and exit code is 1.
+fn main() -&gt; std::io::Result&lt;()&gt; {
+    // Read the `file` env var. `var` returns a `Result`, and `expect` unwraps it
+    // or panics with this message — fine for a scratch tool, since a missing
+    // filename is a usage mistake rather than a runtime error worth recovering from.
+    let value = var("file").expect("file must be set");
+    // Echo the path back so the byte count below is unambiguous about which
+    // file it describes. `{}` uses the `Display` impl for `String`.
+    println!("the file is: {}", value);
+    // Open the file for reading. `?` unwraps the Ok value or returns the error
+    // from main (e.g. file missing, no permission). `mut` is needed because
+    // reading advances the file's internal cursor, which mutates the handle.
+    let mut f = File::open(value)?;
+    // An empty, growable, heap-allocated buffer of bytes. The type is inferred
+    // as Vec&lt;u8&gt; from how `read_to_end` uses it on the next line.
+    let mut data = vec![];
+    // Read every remaining byte of the file, appending into `data` and growing
+    // it as needed. `&amp;mut` hands out an exclusive borrow for the duration of the
+    // call. The returned byte count is discarded here; we use `data.len()` instead.
+    f.read_to_end(&amp;mut data)?;
+    // `data.len()` is the number of bytes now in the buffer = the file size.
+    // The `{v}` / `v=` form is a named format argument — equivalent to
+    // `println!("{}", data.len())`.
+    println!("{v}", v=data.len());
+    // Explicit success value for the `io::Result` return type.
+    Ok(())
+}</code></pre>
+        <p class="runline">Verified against <code>stat -f%z</code> on four files — <code>tiny.ppm</code> 23, <code>pattern.png</code> 219, <code>red.jpg</code> 225, <code>blue.gif</code> 832 — every count an exact match.</p>
+      </details>
+    </div></li>
     <li><input type="checkbox"><label><b>1.2</b> Print an offset column and sixteen hex bytes per line.<span class="out">Output looks like <code>xxd</code> on a small text file.</span></label></li>
     <li><input type="checkbox"><label><b>1.3</b> Add the ASCII gutter, switch to buffered streaming, test on something huge.<span class="out">Dumps a 2 GB file with flat memory use.</span></label></li>
   </ul>
