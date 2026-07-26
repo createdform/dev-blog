@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Checklist — 10 Projects, 85 Sessions</title>
+<style>
+  :root {
+    --bg: #faf9f7; --panel: #ffffff; --ink: #1c1b19; --ink-soft: #55524d;
+    --ink-faint: #8a857e; --rule: #e5e1db;
+    --accent: #b4501e; --accent-soft: #fdf1e9;
+    --e: #2b6a86; --e-soft: #e8f1f5;
+    --m: #8a5a1f; --m-soft: #f7efe4;
+    --h: #6b3060; --h-soft: #f4ecf3;
+    --ok: #2f6b4f; --ok-soft: #eaf3ee;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161513; --panel: #1e1d1a; --ink: #eae7e1; --ink-soft: #b0aca4;
+      --ink-faint: #7d7871; --rule: #322f2b;
+      --accent: #e08a4f; --accent-soft: #241a12;
+      --e: #7fb4cd; --e-soft: #162127;
+      --m: #d3a05e; --m-soft: #251d12;
+      --h: #c493ba; --h-soft: #241a22;
+      --ok: #7fbf9c; --ok-soft: #17231e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+    font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 48px 24px 96px; }
+
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 20px; margin-bottom: 28px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 10px;
+  }
+  h1 { font-size: 38px; line-height: 1.08; margin: 0 0 12px; letter-spacing: -.022em; font-weight: 640; }
+  .standfirst { font-size: 17px; color: var(--ink-soft); margin: 0; max-width: 62ch; }
+
+  /* sticky progress */
+  .progress-bar {
+    position: sticky; top: 0; z-index: 50; background: var(--bg);
+    padding: 12px 0 14px; margin-bottom: 22px; border-bottom: 1px solid var(--rule);
+  }
+  .pmeta {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .05em;
+    color: var(--ink-faint); margin-bottom: 7px;
+  }
+  .pmeta b { color: var(--accent); font-size: 15px; }
+  .track { height: 7px; background: var(--rule); border-radius: 4px; overflow: hidden; }
+  .fill { height: 100%; width: 0%; background: var(--accent); border-radius: 4px; transition: width .3s ease; }
+
+  h2 {
+    font-size: 12.5px; font-family: var(--mono); letter-spacing: .13em; text-transform: uppercase;
+    color: var(--ink-faint); font-weight: 600;
+    margin: 46px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 18.5px; margin: 0 0 8px; letter-spacing: -.014em; font-weight: 630; }
+  p { margin: 0 0 14px; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+
+  .rules {
+    background: var(--accent-soft); border-left: 3px solid var(--accent);
+    padding: 20px 24px; border-radius: 0 6px 6px 0; margin-bottom: 26px;
+  }
+  .rules h3 { color: var(--accent); }
+  .rules ol { margin: 12px 0 0; padding-left: 20px; }
+  .rules li { padding: 6px 0; font-size: 15px; color: var(--ink-soft); }
+  .rules li b { color: var(--ink); }
+  .rules p:last-child { margin-bottom: 0; }
+
+  .tierhead {
+    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    margin: 40px 0 14px; padding: 12px 18px; border-radius: 8px;
+  }
+  .tierhead h2 { margin: 0; padding: 0; border: none; font-size: 17px; text-transform: none;
+    font-family: inherit; letter-spacing: -.01em; font-weight: 650; flex: 1; min-width: 180px; }
+  .tierhead .cnt { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; }
+  .t-e { background: var(--e-soft); } .t-e h2, .t-e .cnt { color: var(--e); }
+  .t-m { background: var(--m-soft); } .t-m h2, .t-m .cnt { color: var(--m); }
+  .t-h { background: var(--h-soft); } .t-h h2, .t-h .cnt { color: var(--h); }
+
+  .proj {
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 9px;
+    padding: 20px 24px; margin-bottom: 13px;
+  }
+  .proj-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .num {
+    font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff;
+    width: 26px; height: 26px; border-radius: 50%; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .n-e { background: var(--e); } .n-m { background: var(--m); } .n-h { background: var(--h); }
+  @media (prefers-color-scheme: dark) { .num { color: #161513; } }
+  .proj-head h3 { flex: 1; min-width: 180px; margin: 0; }
+  .sc { font-family: var(--mono); font-size: 10.5px; color: var(--ink-faint); white-space: nowrap; }
+
+  .kick {
+    background: var(--ok-soft); border-radius: 6px; padding: 11px 15px;
+    font-size: 14.3px; color: var(--ink-soft); margin: 12px 0 14px;
+  }
+  .kick b { color: var(--ok); font-family: var(--mono); font-size: 10px;
+    letter-spacing: .11em; text-transform: uppercase; display: block; margin-bottom: 3px; }
+
+  ul.sess { list-style: none; padding: 0; margin: 0; }
+  ul.sess li {
+    display: flex; gap: 11px; align-items: flex-start;
+    padding: 9px 0; border-top: 1px solid var(--rule); font-size: 14.9px;
+  }
+  ul.sess li:first-child { border-top: none; }
+  ul.sess input { margin: 5px 0 0; flex: none; width: 15px; height: 15px; cursor: pointer; accent-color: var(--accent); }
+  ul.sess label { cursor: pointer; color: var(--ink-soft); }
+  ul.sess label b { color: var(--ink); font-weight: 600; }
+  ul.sess label .out {
+    display: block; font-size: 13.4px; color: var(--ink-faint); margin-top: 2px;
+  }
+  ul.sess label .out:before { content: "✓ "; color: var(--ok); font-weight: 700; }
+  ul.sess li.done label, ul.sess li.done label b { color: var(--ink-faint); text-decoration: line-through; }
+  ul.sess li.done label .out { text-decoration: none; }
+
+  .stretch {
+    margin-top: 13px; padding-top: 12px; border-top: 1px dashed var(--rule);
+    font-size: 14.2px; color: var(--ink-soft);
+  }
+  .stretch b { color: var(--h); }
+
+  .esc { border: 1px solid var(--rule); border-radius: 9px; padding: 22px 26px; background: var(--panel); }
+  .esc h3 { margin-bottom: 10px; }
+  .esc p:last-child { margin-bottom: 0; }
+  .esc p { font-size: 15.1px; color: var(--ink-soft); }
+  .esc p b { color: var(--ink); }
+
+  code { font-family: var(--mono); font-size: 13px; background: var(--rule); padding: 1.5px 5px; border-radius: 4px; }
+  footer { margin-top: 52px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 13.2px; color: var(--ink-faint); }
+  @media (max-width: 560px) { .wrap { padding: 32px 16px 64px; } h1 { font-size: 28px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Low-Level Track · the executable version</p>
+  <h1>The Checklist</h1>
+  <p class="standfirst">Ten projects broken into 85 sessions of roughly two hours. Every session has one job and one binary finish line, so you never have to decide what to do next — only whether to start.</p>
+</header>
+
+<div class="progress-bar">
+  <div class="pmeta"><span>Sessions complete</span><span><b id="pcount">0</b> / 85</span></div>
+  <div class="track"><div class="fill" id="pfill"></div></div>
+</div>
+
+<div class="rules">
+  <h3>Six rules that make this work</h3>
+  <ol>
+    <li><b>One session = one sitting.</b> Roughly two hours, one job, one finish line you can't argue with. If a session takes three sittings, that's fine — it's a unit of work, not a unit of time.</li>
+    <li><b>Start with the kickoff, always.</b> Each project has a first-thirty-minutes step designed to get something running before your attention has a chance to leave. Never begin a project by reading about it.</li>
+    <li><b>Keep a parking lot.</b> One text file. When a better idea arrives mid-session — and it will — write it there and keep going. The idea isn't lost and you aren't derailed.</li>
+    <li><b>Twenty-minute stuck rule.</b> Stuck for twenty minutes with no forward motion, use the escape hatch below. Grinding past that point is where projects die.</li>
+    <li><b>Use AI as a tutor, never a typist.</b> Paste the compiler error and ask why it's right. That instant unblock is a real accommodation and it's the difference between a stall and a session. Letting it write the code is the one thing that voids the whole exercise.</li>
+    <li><b>Falling off is expected.</b> There's a re-entry protocol at the bottom. Read it now so you know it exists, because you'll need it around week five and that's normal.</li>
+  </ol>
+  <p style="margin-top:14px; font-size:14.3px; color:var(--ink-soft);">Ticks here won't survive a page reload. Copy the sessions into whatever you already use — a notes app, paper, whatever you actually open — and treat this page as the source, not the tracker.</p>
+</div>
+
+<!-- ================= EASY ================= -->
+<div class="tierhead t-e">
+  <h2>Easy — three quick wins</h2>
+  <span class="cnt">3 projects · 11 sessions · ~4 weeks</span>
+</div>
+
+<div class="proj">
+  <div class="proj-head"><span class="num n-e">1</span><h3>Hex dumper</h3><span class="sc">3 sessions</span></div>
+  <div class="kick"><b>Kickoff · 30 min</b>Install Rust, run <code>cargo new hexdump</code>, make it print "hello". Commit it. That's the whole first step.</div>
+  <ul class="sess">
+    <li><input type="checkbox"><label><b>1.1</b> Read a file into a <code>Vec&lt;u8&gt;</code> and print how many bytes it has.<span class="out">Prints a correct byte count for three different files.</span></label></li>
+    <li><input type="checkbox"><label><b>1.2</b> Print an offset column and sixteen hex bytes per line.<span class="out">Output looks like <code>xxd</code> on a small text file.</span></label></li>
+    <li><input type="checkbox"><label><b>1.3</b> Add the ASCII gutter, switch to buffered streaming, test on something huge.<span class="out">Dumps a 2 GB file with flat memory use.</span></label></li>
+  </ul>
+</div>
+
+<div class="proj">
+  <div class="proj-head"><span class="num n-e">2</span><h3>WAV reader and waveform</h3><span class="sc">4 sessions</span></div>
+  <div class="kick"><b>Kickoff · 30 min</b>Find a WAV file on your machine, open it in the hex dumper you just built, and identify the <code>RIFF</code> and <code>WAVE</code> markers by eye.</div>
+  <ul class="sess">
+    <li><input type="checkbox"><label><b>2.1</b> Parse the WAV header — sample rate, channels, bit depth.<span class="out">Correct metadata printed for three different WAV files.</span></label></li>
+    <li><input type="checkbox"><label><b>2.2</b> Extract samples into a <code>Vec&lt;i16&gt;</code>; print min, max and RMS.<span class="out">The numbers change when you test a loud file versus a quiet one.</span></label></li>
+    <li><input type="checkbox"><label><b>2.3</b> Draw the waveform in the terminal using block characters.<span class="out">You can see the shape of the audio.</span></label></li>
+    <li><input type="checkbox"><label><b>2.4</b> Write a WAV back out — half volume, then reversed.<span class="out">Both files play correctly in a normal audio player.</span></label></li>
+  </ul>
+  <p class="stretch"><b>Why this one:</b> it's the fastest visible-and-audible payoff in the whole list, and the sample handling is exactly what project 6 needs later.</p>
+</div>
+
+<div class="proj">
+  <div class="proj-head"><span class="num n-e">3</span><h3>PNG parser, hardened</h3><span class="sc">4 sessions</span></div>
+  <div class="kick"><b>Kickoff · 30 min</b>Open the PNG spec, find the chunk layout diagram, and hand-decode the first three chunks of a real PNG using your hex dumper. Paper and pen.</div>
+  <ul class="sess">
+    <li><input type="checkbox"><label><b>3.1</b> Signature check, then walk the chunks printing type and length.<span class="out">Correct chunk list for a real PNG.</span></label></li>
+    <li><input type="checkbox"><label><b>3.2</b> Validate the CRC32 on every chunk.<span class="out">Detects a byte you corrupted by hand.</span></label></li>
+    <li><input type="checkbox"><label><b>3.3</b> Decode IHDR and extract any tEXt metadata.<span class="out">Prints correct dimensions and embedded text.</span></label></li>
+    <li><input type="checkbox"><label><b>3.4</b> Write a corruption harness — flip random bytes across 1,000 copies.<span class="out">1,000 clean rejections, zero panics.</span></label></li>
+  </ul>
+</div>
+
+<!-- ================= INTERMEDIATE ================= -->
+<div class="tierhead t-m">
+  <h2>Intermediate — depth and hostile input</h2>
+  <span class="cnt">4 projects · 30 sessions · ~4 months</span>
+</div>
+
+<div class="proj">
+  <div class="proj-head"><span class="num n-m">4</span><h3>Virtual machine and assembler</h3><span class="sc">6 sessions</span></div>
+  <div class="kick"><b>Kickoff · 30 min</b>On paper, write down twenty opcodes you want. Don't open an editor. This is the architecture work you're already good at.</div>
+  <ul class="sess">
+    <li><input type="checkbox"><label><b>4.1</b> Finalise the instruction set and byte encoding on paper.<span class="out">A written opcode table you could hand to someone else.</span></label></li>
+    <li><input type="checkbox"><label><b>4.2</b> Enum plus decode loop, arithmetic instructions only.<span class="out">It adds two numbers and halts.</span></label></li>
+    <li><input type="checkbox"><label><b>4.3</b> Stack push/pop and conditional jumps.<span class="out">Runs a counting loop.</span></label></li>
+    <li><input type="checkbox"><label><b>4.4</b> Call and return with proper stack frames.<span class="out">Calls a subroutine and comes back correctly.</span></label></li>
+    <li><input type="checkbox"><label><b>4.5</b> Assembler — parse mnemonics into your bytecode.<span class="out">Assembles a source file into a runnable binary.</span></label></li>
+    <li><input type="checkbox"><label><b>4.6</b> Write recursive Fibonacci in your own assembly.<span class="out">Correct output for n = 20.</span></label></li>
+  </ul>
+</div>
+
+<div class="proj">
+  <div class="proj-head"><span class="num n-m">5</span><h3>Fuzz your own parsers</h3><span class="sc">4 sessions</span></div>
+  <div class="kick"><b>Kickoff · 30 min</b><code>cargo install cargo-fuzz</code>, point a ten-line harness at your PNG parser, run it for five minutes. Watching it work is the hook.</div>
+  <ul class="sess">
+    <li><input type="checkbox"><label><b>5.1</b> Working harness for the PNG parser, short run.<span class="out">Fuzzer executes and reports coverage.</span></label></li>
+    <li><input type="checkbox"><label><b>5.2</b> Run overnight under address and undefined-behaviour sanitizers.<span class="out">Either a crash artifact on disk, or a clean overnight run.</span></label></li>
+    <li><input type="checkbox"><label><b>5.3</b> Triage, minimise, and fix one bug at its cause.<span class="out">The fix restructures the code — it doesn't just add a bounds check.</span></label></li>
+    <li><input type="checkbox"><label><b>5.4</b> Structure-aware harness with a seed corpus; 24-hour run; write it up.<span class="out">A published write-up of what it found and how you fixed it.</span></label></li>
+  </ul>
+  <p class="stretch"><b>AI layer:</b> generate seed corpora and grammar definitions with a model. Legitimate, saves real time, never touches the code under test.</p>
+</div>
+
+<div class="proj">
+  <div class="proj-head"><span class="num n-m">6</span><h3>ADS-B decoder, offline</h3><span class="sc">10 sessions</span></div>
+  <div class="kick"><b>Kickoff · 30 min</b>Download a recorded 1090 MHz IQ sample file. Read it with your WAV-era sample code and plot magnitude over time. You'll see the pulses immediately — that picture is the motivation for the next nine sessions.</div>
+  <ul class="sess">
+    <li><input type="checkbox"><label><b>6.1</b> Load IQ samples and plot magnitude.<span class="out">Visible pulse bursts in the plot.</span></label></li>
+    <li><input type="checkbox"><label><b>6.2</b> Read the Mode S frame format; annotate a diagram by hand.<span class="out">You can explain all 112 bits without notes.</span></label></li>
+    <li><input type="checkbox"><label><b>6.3</b> Preamble detection.<span class="out">Finds candidate frame start positions.</span></label></li>
+    <li><input type="checkbox"><label><b>6.4</b> Pulse-position demodulation into bits.<span class="out">112 bits extracted per candidate.</span></label></li>
+    <li><input type="checkbox"><label><b>6.5</b> CRC-24 validation.<span class="out">Cleanly separates real frames from noise.</span></label></li>
+    <li><input type="checkbox"><label><b>6.6</b> Decode the DF17 header and ICAO address.<span class="out">Real aircraft hex identifiers you can look up online.</span></label></li>
+    <li><input type="checkbox"><label><b>6.7</b> Decode callsigns.<span class="out">Readable flight numbers.</span></label></li>
+    <li><input type="checkbox"><label><b>6.8</b> Decode altitude.<span class="out">Plausible altitudes in feet.</span></label></li>
+    <li><input type="checkbox"><label><b>6.9</b> Compact Position Reporting — even/odd frame pairing to lat/lon.<span class="out">Coordinates that land on real airways when plotted.</span></label></li>
+    <li><input type="checkbox"><label><b>6.10</b> Compare your output against <code>dump1090</code> on the same file.<span class="out">Agreement, and an explanation for every difference.</span></label></li>
+  </ul>
+  <p class="stretch"><b>Expect 6.9 to hurt.</b> CPR is the hardest single session in the intermediate tier and nobody gets it right first attempt. Budget two sittings and don't read it as a signal about you.</p>
+</div>
+
+<div class="proj">
+  <div class="proj-head"><span class="num n-m">7</span><h3>Bare-metal sensor node</h3><span class="sc">10 sessions</span></div>
+  <div class="kick"><b>Kickoff · 30 min</b>Order the hardware today — two Picos, a debug probe, a logic analyser, a sensor. Ordering is the session. You cannot start until it arrives, so start the clock now.</div>
+  <ul class="sess">
+    <li><input type="checkbox"><label><b>7.1</b> Blink an LED from <code>no_std</code> Rust.<span class="out">It blinks. This is a bigger milestone than it sounds.</span></label></li>
+    <li><input type="checkbox"><label><b>7.2</b> Get the debug probe and <code>defmt</code> logging working.<span class="out">You can print from the board.</span></label></li>
+    <li><input type="checkbox"><label><b>7.3</b> Read your sensor's datasheet section on its register map.<span class="out">Written notes on which registers you need and why.</span></label></li>
+    <li><input type="checkbox"><label><b>7.4</b> Raw I²C or SPI read.<span class="out">Bytes coming back from the sensor.</span></label></li>
+    <li><input type="checkbox"><label><b>7.5</b> Convert raw values into real units.<span class="out">Readings that match a known reference.</span></label></li>
+    <li><input type="checkbox"><label><b>7.6</b> Send bytes out over UART.<span class="out">Bytes arriving on your laptop.</span></label></li>
+    <li><input type="checkbox"><label><b>7.7</b> Design and implement a framed protocol with a checksum.<span class="out">Length-prefixed framed packets on the wire.</span></label></li>
+    <li><input type="checkbox"><label><b>7.8</b> Write the laptop-side decoder in Rust.<span class="out">Live readings displayed on your machine.</span></label></li>
+    <li><input type="checkbox"><label><b>7.9</b> Handle cable yanks and mid-frame disconnects.<span class="out">Recovers cleanly every time, no restart needed.</span></label></li>
+    <li><input type="checkbox"><label><b>7.10</b> 24-hour soak test.<span class="out">A full day of valid frames, zero corruption.</span></label></li>
+  </ul>
+  <p class="stretch"><b>Stretch, after you're hired:</b> train a small anomaly-detection model on the sensor stream and deploy it back onto the microcontroller with LiteRT for Microcontrollers. That's the TinyML skill, and it's worth four extra sessions when you have the headroom.</p>
+</div>
+
+<!-- ================= HARD ================= -->
+<div class="tierhead t-h">
+  <h2>Hard — the employable artifacts</h2>
+  <span class="cnt">3 projects · 44 sessions · ~8 months</span>
+</div>
+
+<div class="proj">
+  <div class="proj-head"><span class="num n-h">8</span><h3>Crash-safe key-value store</h3><span class="sc">12 sessions</span></div>
+  <div class="kick"><b>Kickoff · 30 min</b>A <code>HashMap</code> behind a <code>get</code>/<code>put</code> API, in memory, no persistence. Deliberately trivial — the project is everything that comes after.</div>
+  <ul class="sess">
+    <li><input type="checkbox"><label><b>8.1</b> In-memory store with a clean API.<span class="out">Works single-threaded, tests pass.</span></label></li>
+    <li><input type="checkbox"><label><b>8.2</b> Append every write to a log file.<span class="out">The file grows as you write.</span></label></li>
+    <li><input type="checkbox"><label><b>8.3</b> Rebuild the index from the log at startup.<span class="out">Data survives a clean restart.</span></label></li>
+    <li><input type="checkbox"><label><b>8.4</b> Crash harness — <code>SIGKILL</code> mid-write.<span class="out">You've broken it and can describe exactly how.</span></label></li>
+    <li><input type="checkbox"><label><b>8.5</b> Length-prefix and checksum every record.<span class="out">Torn writes detected on recovery.</span></label></li>
+    <li><input type="checkbox"><label><b>8.6</b> Decide and implement an <code>fsync</code> policy.<span class="out">You can state your durability guarantee in one sentence.</span></label></li>
+    <li><input type="checkbox"><label><b>8.7</b> Concurrent readers.<span class="out">Multi-threaded reads under test, no races.</span></label></li>
+    <li><input type="checkbox"><label><b>8.8</b> Concurrent writers.<span class="out">Clean under a thread-sanitizer stress test.</span></label></li>
+    <li><input type="checkbox"><label><b>8.9</b> Compaction — fold the log into a data file.<span class="out">The log shrinks and reads stay correct.</span></label></li>
+    <li><input type="checkbox"><label><b>8.10</b> Survive a crash <em>during</em> compaction.<span class="out">Recovery works from a half-compacted state.</span></label></li>
+    <li><input type="checkbox"><label><b>8.11</b> Chaos harness — 1,000 kills at random points.<span class="out">1,000 consistent recoveries, no acknowledged write lost.</span></label></li>
+    <li><input type="checkbox"><label><b>8.12</b> Benchmark and document the durability/throughput tradeoff.<span class="out">A published write-up with numbers.</span></label></li>
+  </ul>
+</div>
+
+<div class="proj">
+  <div class="proj-head"><span class="num n-h">9</span><h3>Live receiver, then classify what it hears</h3><span class="sc">16 sessions</span></div>
+  <div class="kick"><b>Kickoff · 30 min</b>Plug in the RTL-SDR and capture sixty seconds of live 1090 MHz to a file. Run project 6's decoder over it. Real aircraft, over your actual house.</div>
+  <ul class="sess">
+    <li><input type="checkbox"><label><b>9.1</b> USB sample capture working.<span class="out">Live IQ written to disk.</span></label></li>
+    <li><input type="checkbox"><label><b>9.2</b> Stream samples straight into the decoder.<span class="out">Live aircraft decoded in real time.</span></label></li>
+    <li><input type="checkbox"><label><b>9.3</b> Lock-free ring buffer between capture and decode.<span class="out">Capture never blocks on decode.</span></label></li>
+    <li><input type="checkbox"><label><b>9.4</b> Instrument dropped-sample detection.<span class="out">You know your actual drop rate.</span></label></li>
+    <li><input type="checkbox"><label><b>9.5</b> Parallel decode workers.<span class="out">All cores busy under load.</span></label></li>
+    <li><input type="checkbox"><label><b>9.6</b> Aircraft state tracking over time.<span class="out">Per-aircraft tracks, not isolated messages.</span></label></li>
+    <li><input type="checkbox"><label><b>9.7</b> Profile with a flamegraph.<span class="out">You can name your top three hot spots.</span></label></li>
+    <li><input type="checkbox"><label><b>9.8</b> Eliminate allocations from the hot loop.<span class="out">Measurable drop-rate improvement.</span></label></li>
+    <li><input type="checkbox"><label><b>9.9</b> 24-hour soak.<span class="out">Zero dropped sample buffers over a full day.</span></label></li>
+    <li><input type="checkbox"><label><b>9.10</b> Web UI with a live map.<span class="out">Planes moving in a browser.</span></label></li>
+    <li><input type="checkbox"><label><b>9.11</b> Capture and label a spectrogram dataset from your IQ stream.<span class="out">A labelled dataset on disk.</span></label></li>
+    <li><input type="checkbox"><label><b>9.12</b> Train a small classifier offline.<span class="out">Honest accuracy numbers on a held-out set.</span></label></li>
+    <li><input type="checkbox"><label><b>9.13</b> Quantise and export the model.<span class="out">A model small enough to run in the pipeline's budget.</span></label></li>
+    <li><input type="checkbox"><label><b>9.14</b> Run inference inside the Rust pipeline via Candle.<span class="out">Classification happening live, in-process.</span></label></li>
+    <li><input type="checkbox"><label><b>9.15</b> Measure precision and recall on live data.<span class="out">Real numbers, including where it fails.</span></label></li>
+    <li><input type="checkbox"><label><b>9.16</b> Write the whole thing up.<span class="out">A published post covering pipeline and classifier honestly.</span></label></li>
+  </ul>
+  <p class="stretch"><b>Why this matters:</b> sessions 9.11 to 9.16 are the counter-drone skill in miniature. RF in, classification out, under real-time constraints.</p>
+</div>
+
+<div class="proj">
+  <div class="proj-head"><span class="num n-h">10</span><h3>AI-assisted C-to-Rust port</h3><span class="sc">16 sessions</span></div>
+  <div class="kick"><b>Kickoff · 30 min</b>Pick the target: a small self-contained C library with an existing test suite. Clone it, build it, run its tests. Green baseline in half an hour.</div>
+  <ul class="sess">
+    <li><input type="checkbox"><label><b>10.1</b> Choose the library and get its tests passing unmodified.<span class="out">Green baseline you can always return to.</span></label></li>
+    <li><input type="checkbox"><label><b>10.2</b> Read the whole C source and map its call graph.<span class="out">A diagram showing what depends on what.</span></label></li>
+    <li><input type="checkbox"><label><b>10.3</b> <code>bindgen</code> wrapper — call the C from Rust.<span class="out">A Rust test calls a C function successfully.</span></label></li>
+    <li><input type="checkbox"><label><b>10.4</b> Port the C test suite to drive the library through Rust.<span class="out">All original tests pass via the FFI path.</span></label></li>
+    <li><input type="checkbox"><label><b>10.5</b> Build the differential fuzz harness.<span class="out">Same input to both builds, output compared automatically.</span></label></li>
+    <li><input type="checkbox"><label><b>10.6</b> Prove the harness catches a deliberate divergence.<span class="out">You broke it on purpose and the harness noticed.</span></label></li>
+    <li><input type="checkbox"><label><b>10.7</b> Port the first leaf function by hand.<span class="out">One function in Rust, differential fuzz clean.</span></label></li>
+    <li><input type="checkbox"><label><b>10.8</b> Set up the AI translation loop — model proposes, harness gates.<span class="out">A repeatable pipeline, not a one-off prompt.</span></label></li>
+    <li><input type="checkbox"><label><b>10.9</b> Port functions 2–5 through the loop.<span class="out">Four more functions, each gated clean.</span></label></li>
+    <li><input type="checkbox"><label><b>10.10</b> Log every case where the model's output was wrong.<span class="out">A running catalogue of failure modes.</span></label></li>
+    <li><input type="checkbox"><label><b>10.11</b> Port the remaining functions.<span class="out">Full coverage, all gated.</span></label></li>
+    <li><input type="checkbox"><label><b>10.12</b> Remove the FFI shim entirely.<span class="out">Pure Rust, no C remaining.</span></label></li>
+    <li><input type="checkbox"><label><b>10.13</b> Original C test suite passes against the Rust build.<span class="out">Unmodified tests, all green.</span></label></li>
+    <li><input type="checkbox"><label><b>10.14</b> Week-long differential fuzz run.<span class="out">Seven days, zero behavioural divergence.</span></label></li>
+    <li><input type="checkbox"><label><b>10.15</b> Benchmark Rust against the C original.<span class="out">Honest performance numbers, wins and losses.</span></label></li>
+    <li><input type="checkbox"><label><b>10.16</b> Write up the methodology — especially the failure catalogue.<span class="out">A published post. This is worth more than the code.</span></label></li>
+  </ul>
+  <p class="stretch"><b>Session 10.10 is the valuable one.</b> Everyone can show a working port. Almost nobody can show a documented catalogue of exactly how AI translation fails and what caught it — which is the open problem DARPA's TRACTOR program exists to solve.</p>
+</div>
+
+<h2>When it goes wrong</h2>
+
+<div class="esc">
+  <h3>The twenty-minute escape hatch</h3>
+  <p>Stuck with no forward motion for twenty minutes, in this order: <b>one</b> — paste the exact error into a model and ask why it's correct, not how to fix it. <b>Two</b> — write the problem out in full sentences as if explaining to someone else; roughly half the time you'll solve it here. <b>Three</b> — shrink the problem until it works, then grow it back one step at a time. <b>Four</b> — stop, note where you are in the parking lot file, and end the session. An abandoned session is a rounding error; an abandoned project is not.</p>
+
+  <h3 style="margin-top:22px;">Re-entry after falling off</h3>
+  <p>You will lose two or three weeks somewhere, probably more than once. That is the expected shape of this, not a failure of it. When you come back, <b>do not restart the project and do not re-read your notes</b> — both are procrastination wearing a productive costume.</p>
+  <p>Instead: open the last session you ticked, re-run whatever it produced so you see it working, and then do the <em>next</em> session. Fifteen minutes to get from cold to moving. If even that feels like too much, drop back one tier and redo a session you've already completed — momentum beats progress, and a finished easy thing restarts the engine better than a stalled hard thing.</p>
+
+  <h3 style="margin-top:22px;">If a project genuinely stalls</h3>
+  <p>Three sessions with no progress means the project is wrong for you right now, not that you're wrong for it. Skip it and move to the next one — the only genuine dependencies are 6 before 9, and 3 before 5. Everything else is independent. A skipped project you come back to in four months is worth infinitely more than a project you quit the whole track over.</p>
+</div>
+
+<footer>
+  Prepared July 2026 · Brisbane · 85 sessions across 10 projects. Companion to <em>The Low-Level Track</em>, <em>The Study Plan</em> and <em>Getting In</em>.
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('ul.sess input[type=checkbox]'));
+  var count = document.getElementById('pcount');
+  var fill = document.getElementById('pfill');
+  var total = boxes.length;
+  document.querySelector('.pmeta span:last-child').innerHTML = '<b id="pcount">0</b> / ' + total;
+  count = document.getElementById('pcount');
+  function update() {
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    count.textContent = done;
+    fill.style.width = (total ? (done / total * 100) : 0) + '%';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      b.closest('li').classList.toggle('done', b.checked);
+      update();
+    });
+  });
+  update();
+})();
+</script>
+</body>
+</html>

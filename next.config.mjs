@@ -89,6 +89,10 @@ const nextConfig = {
       },
     ]
   },
+  async rewrites() {
+    // Unlisted page: not in the nav, not in the sitemap, noindex in the markup.
+    return [{ source: '/checklist', destination: '/checklist.html' }]
+  },
   webpack: (config, { dev, isServer }) => {
     config.module.rules.push({
       test: /\.(png|jpe?g|gif|mp4)$/i,
