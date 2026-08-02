@@ -91,7 +91,10 @@ const nextConfig = {
   },
   async rewrites() {
     // Unlisted page: not in the nav, not in the sitemap, noindex in the markup.
-    return [{ source: '/checklist', destination: '/checklist.html' }]
+    return [
+      { source: '/checklist', destination: '/checklist.html' },
+      { source: '/floor-buildup', destination: '/floor-buildup.html' },
+    ]
   },
   webpack: (config, { dev, isServer }) => {
     config.module.rules.push({
