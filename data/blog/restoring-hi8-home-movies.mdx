@@ -1,0 +1,173 @@
+---
+title: '📼 From Hi8 Tapes to a Private Family Streaming Site — The Restoration Pipeline'
+date: '2026-12-15'
+tags:
+  [
+    'ffmpeg',
+    'video restoration',
+    'clip',
+    'ai upscaling',
+    'privacy',
+    'nextjs',
+    'cloudflare r2',
+    'mac mini',
+  ]
+draft: true
+summary: 'How I turned a box of 90s Hi8 home videos into cleaned, AI-upscaled, privately streamed "memories" for the family — dead-scene detection with signalstats, local CLIP screening, DeepFilterNet audio, pay-as-you-go Topaz upscaling and HLS on R2.'
+---
+
+# Restoring Hi8 home movies with ffmpeg, CLIP and a pinch of AI
+
+_Title_: A pipeline for digitising, cleaning, screening, upscaling and sharing old family tapes
+
+_Author_: Devin Reeks
+
+_Language_: English
+
+## Why
+
+Every family has the box. Ours is full of Hi8 tapes from the 90s — birthdays, a garden, a theme park, a trip to Sea World. Dad wanted to watch them again, and I wanted to do it properly: not a 90-minute raw capture with ten minutes of blue VCR screen in it, but something you can actually _browse_, broken into short "memories", that looks as good as the source allows and that only family can see.
+
+So I built a pipeline. It runs on an M4 Mac mini and a MacBook, it's mostly ffmpeg and a few Python scripts, and it only spends money on the bits where AI genuinely beats classic filtering.
+
+Here's the whole thing, end to end:
+
+```
+Hi8 deck → capture (OBS, ProRes) on the Mac mini
+        → analyze_tape.sh   signal scan + local CLIP screening → private review page
+        → dead_cuts.py      frame-accurate cut list
+        → build_tape.sh     DeepFilterNet audio + cut master (ProRes 422 HQ)
+        → private_ranges.py which scenes must never leave the machine
+        → progressive_upscale.py   Topaz Starlight on fal, one memory at a time
+        → package-tape      HLS ladder + storyboards + MP4 downloads
+        → upload-media      Cloudflare R2 → private Next.js site
+```
+
+## 1. Capture: know what you actually have
+
+The capture is ProRes 422 10-bit, 720×576 PAL at 25 fps. Two things surprised me once I looked properly with `ffprobe` and ffmpeg's `idet` filter:
+
+- **It was already deinterlaced at capture.** `idet` reported nearly every frame as progressive. That rules out the classic trick of running QTGMC to recover 50p motion — the second field is already gone. Lesson: check before you plan around it.
+- **The aspect ratio flag was wrong.** The file said 5:4; PAL 4:3 is what Hi8 actually is. Everything downstream outputs proper square pixels (736×472 after cropping the black bars top and bottom).
+
+The capture machine (the Mac mini) shares its `Movies` folder over SMB, so the laptop processes tapes straight off the share — no copying 40 GB files around.
+
+> Gotcha: ProRes is ~25 GB an hour. I filled the mini's disk mid-capture and OBS quietly died with "Starting the output failed". Check free space before you hit record.
+
+## 2. Finding dead footage with `signalstats`
+
+Old tapes are full of junk: blue VCR screens between recordings, black, tracking snow, flat grey nothing. You could scrub through by hand, or you can let ffmpeg measure every frame:
+
+```bash
+ffmpeg -i raw.mov -an \
+  -vf "scale=360:288,signalstats,metadata=mode=print:file=frames.txt" \
+  -f null -
+```
+
+`signalstats` gives you per-frame averages for luma (`YAVG`), chroma (`UAVG`, `VAVG`), saturation, the luma range (`YHIGH`/`YLOW`) and how much the picture changed since the last frame (`YDIF`). Dead footage has a very obvious fingerprint in those numbers (10-bit values):
+
+| Junk            | Rule                                   |
+| --------------- | -------------------------------------- |
+| VCR blue screen | `UAVG > 750`                           |
+| Black           | `YAVG < 80`                            |
+| Tracking snow   | `YDIF > 150`                           |
+| Flat blank      | luma range under 24 **and** `YDIF < 1` |
+
+`dead_cuts.py` turns that into a cut list:
+
+- a run has to last at least 10 frames to count (so one dark frame in a real scene doesn't get cut),
+- each cut is padded by 2 frames either side,
+- and any _kept_ fragment shorter than 3 seconds wedged between two cuts goes too — a 1-second sliver of picture between two blue screens is never worth keeping.
+
+The output is a plain `start_s,end_s,reason` CSV. Being a plain CSV turned out to matter a lot: it's easy to read, easy to hand-edit, and every later step reads it, so the timeline is always the same everywhere.
+
+## 3. Privacy screening — locally, before anything leaves the Mac
+
+This is the part I'd most encourage anyone doing this to copy.
+
+Home movies of kids include bath time, swimming, the sprinkler in the backyard. Completely normal to have on a family tape — and absolutely not something you want uploaded to a cloud AI service, or even shown to an AI assistant helping you write scripts. So the rule for the whole project was: **nothing unscreened leaves the machine.**
+
+The screen runs entirely locally:
+
+1. Pull frames at 2 fps with ffmpeg.
+2. Run OpenAI's CLIP (`ViT-L-14` via `open_clip`, on Apple's MPS GPU) over every frame against two sets of text prompts: a handful of "sensitive" descriptions and a larger set of ordinary ones ("children at a birthday party", "a kitchen", "a harbour with boats", "a blue screen", …).
+3. A frame is a hit when the best sensitive prompt beats the best ordinary prompt by more than 1.0 logit. The neutral set is what makes this work — without it, CLIP happily matches a sensitive prompt to anything with a child in it.
+4. Hits within 8 seconds of each other merge into a segment; a segment needs at least 3 hits (1.5 s) to count, so single-frame noise is ignored.
+
+The result is a **private review page** — a local HTML file with a strip of thumbnails per flagged scene — that I open and look through myself. I write down which scenes to cut; everything else stays. Most flagged scenes are completely fine to keep for family viewing; they just shouldn't go to a third party.
+
+Those kept-but-flagged scenes become **private ranges**. `private_ranges.py` maps them from raw-tape time into the cleaned master's timeline (accounting for every cut and crossfade), and from then on every cloud step checks them:
+
+- the upscaler never sends a private chunk — it gets a plain local Lanczos scale instead,
+- the thumbnail generator refuses any frame within a second of a private range.
+
+It's a simple idea, but having it as data that every script consults, rather than something I have to remember, is what makes it trustworthy.
+
+## 4. Audio: DeepFilterNet beats EQ
+
+Hi8 audio is a mush of motor hum, hiss and wind. I tried the usual ffmpeg EQ chains first. They help with hum (I kept a high-pass at 70 Hz and notches at 50/100/150 Hz for Australian mains), but the real win was [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) — a small neural speech-enhancement model that runs locally and fast. Voices come forward, hiss drops away, and it doesn't do the underwater warble that classic noise reduction does.
+
+```bash
+ffmpeg -i raw.mov -vn -ar 48000 \
+  -af "highpass=f=70,equalizer=f=50:t=q:w=10:g=-20,equalizer=f=100:t=q:w=10:g=-15,equalizer=f=150:t=q:w=10:g=-10" \
+  audio_pre.wav
+deep-filter -D -a 15 -o df audio_pre.wav
+```
+
+`-a 15` caps the attenuation at 15 dB, which keeps some room tone — fully silent gaps between words sound fake.
+
+## 5. Building the master
+
+`build_master.py` reads the cut list and writes one big `filter_complex` script: each kept segment is trimmed, cropped, scaled to square pixels, and joined to the next with an 8-frame (0.32 s) `xfade` + `acrossfade`. The audio gets EBU R128 loudness normalisation at the end so every tape plays at the same volume.
+
+```bash
+ffmpeg -i raw.mov -i df/audio_pre.wav \
+  -filter_complex_script graph.txt -map "[vout]" -map "[aout]" \
+  -c:v prores_ks -profile:v 3 -pix_fmt yuv422p10le -c:a pcm_s24le \
+  master.mov
+```
+
+Generating the filter graph from a script (rather than writing it by hand) means a tape with 40 cuts is no harder than a tape with 2, and it's frame-accurate. The master stays ProRes 422 HQ — it's the thing every later step reads, so it shouldn't lose anything.
+
+The first tape went from 94 minutes raw to 90 minutes cut; another lost almost half its length to blue screen.
+
+## 6. Do the "look" with AI, not filters
+
+I spent a while on classic ffmpeg looks — natural, middle, strong — with `nlmeans` denoising, sharpening, gray-world white balance. Honest result: they all looked about the same, and the "strong" one made faces green and waxy. Standard-definition tape simply doesn't have the detail for filters to find.
+
+What _does_ work is a generative video upscaler. I tested a few and settled on **Topaz Starlight (Precise 2.5)**, run through [fal.ai](https://fal.ai). It reconstructs plausible detail — fabric, hair, faces — while staying faithful to what was there. But it isn't cheap: a whole tape through one provider quoted around US$600. Through fal it's roughly $0.03 per second of video, which is far better, but still real money for 4+ hours of tapes.
+
+So the upscale is **progressive**:
+
+- Each tape is split into its memories (the chapters on the site), and memories into chunks of at most 3 minutes.
+- `progressive_upscale.py plan` works out the chunks and prices them. `run --memories m03,m07 --budget 10` upscales only the ones you pick, and it's a dry run unless you add `--yes`.
+- Anything not upscaled yet — and every private chunk — gets a plain 2× Lanczos scale locally.
+- `assemble` stitches it all back together into a full tape at 1472×944 with **exactly the same frame count as the master**.
+
+That last property is the key design decision. Every timestamp on the site (memory start/end, thumbnails, private ranges) is in master time. Because the upscaled tape is frame-for-frame identical in length, you can swap a better version in at any point without touching any metadata. State (what's done, fal request ids, what it cost) lives in a `state.json`, so nothing is ever paid for twice.
+
+On the site, admins get an **Enhance with AI** button on each memory with the price shown up front. Clicking it queues the job; `bun run enhance --watch` picks up the queue, runs the upscale, re-packages just that memory and uploads it. The site shows the enhanced version as soon as it's ready — no deploy needed.
+
+Thumbnails got the same treatment, but much cheaper: SeedVR2's image upscaler on fal, about $0.0014 per thumbnail, 2× for memory thumbnails and 4× for the tape covers that double as page banners. They're pulled straight from the ProRes master rather than from the 640px preview JPEGs, which makes a visible difference.
+
+## 7. Packaging and streaming
+
+The family site is Next.js on Vercel, with video in a private Cloudflare R2 bucket. `package-tape` produces:
+
+- an **HLS ladder** with four quality levels, so the player picks one to suit the connection (Dad's internet is not fast),
+- a **storyboard** (`storyboard.vtt` + sprite sheets) for timeline hover previews,
+- **MP4 downloads** of the whole tape and each memory.
+
+`upload-media` pushes it to R2 and is safe to re-run — it skips anything already uploaded. Every file is served through a URL the site signs for signed-in family only, valid for 24 hours.
+
+There's no sign-up. I add family with a CLI (`bun run family add …`), which prints a one-time magic link (Better Auth) that I send by text. One small thing that bit me: chat apps open links to generate previews, which would burn a one-time link before the person ever tapped it. So the link lands on a "Come in" page with a button, and only that button signs you in.
+
+## What I'd tell you if you're doing this
+
+- **Measure, don't scrub.** `signalstats` finds 95% of the junk in minutes. Save your eyes for the decisions that need a human.
+- **Make privacy a data structure.** A list of private ranges that every cloud-touching script checks is far safer than good intentions.
+- **Keep one timeline.** Cut once, build one master, and make every later version frame-identical to it. Everything else (chapters, thumbnails, upscales) just slots in.
+- **Spend AI money where filters fail** — the picture and the voices — and make it incremental, so you can upscale the memories people actually watch first.
+- **Plain files are underrated.** CSV cut lists, a JSON of tapes and memories, a JSON of state. Every step is inspectable and re-runnable.
+
+Next up: five more tapes in the queue, and maybe pulling the upscaler fully local once the Mac-native models catch up. 📼
