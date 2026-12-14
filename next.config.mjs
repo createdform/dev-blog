@@ -4,6 +4,9 @@ const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 })
 
+// Production URL of the family-movies Vercel project.
+const FAMILY_MOVIES_ORIGIN = process.env.FAMILY_MOVIES_ORIGIN || 'https://family-movies-five.vercel.app'
+
 const ContentSecurityPolicy = `
   default-src 'self';
   script-src 'self' 'unsafe-eval' 'unsafe-inline'
@@ -84,7 +87,9 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: '/(.*)',
+        // /family-movies is a separate app (proxied below) with its own video player,
+        // so the blog's CSP (media-src 'none', script allowlist) must not apply there.
+        source: '/((?!family-movies(?:/|$)).*)',
         headers: securityHeaders,
       },
     ]
@@ -94,6 +99,9 @@ const nextConfig = {
     return [
       { source: '/checklist', destination: '/checklist.html' },
       { source: '/floor-buildup', destination: '/floor-buildup.html' },
+      // Family home movies: a separate Vercel project (memories/web) with basePath /family-movies.
+      { source: '/family-movies', destination: `${FAMILY_MOVIES_ORIGIN}/family-movies` },
+      { source: '/family-movies/:path*', destination: `${FAMILY_MOVIES_ORIGIN}/family-movies/:path*` },
     ]
   },
   webpack: (config, { dev, isServer }) => {
